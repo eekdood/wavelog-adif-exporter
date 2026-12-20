@@ -80,7 +80,10 @@ def main():
             result = run('run', '--rm', '--no-deps', '-T', 'exporter', oneshot=True, ok=False)
             assert result.returncode == 1, result.stdout
             assert path.stat().st_mtime_ns == last_success and path.read_text() == content
-            os.utime(path, (time.time() - 7200,) * 2)
+            # Native Linux preserves container ownership; set mtime as that same UID.
+            run('run', '--rm', '--no-deps', '-T', '--entrypoint', 'python', 'exporter',
+                '-c', "import os,time; os.utime('/exports/wavelog.adi', (time.time()-7200,)*2)",
+                oneshot=True)
             result = run('run', '--rm', '--no-deps', '-T', 'exporter', 'health', oneshot=True, ok=False)
             assert result.returncode == 1, result.stdout
             print('PASS: persistent startup/restart, host bind mount, one-shot success/failure/cleanup and freshness checks', flush=True)
