@@ -15,8 +15,7 @@ def main():
         # Only this disposable test directory is shared across arbitrary host/container UIDs.
         os.chmod(directory, 0o777)
         env = dict(os.environ, WAVELOG_URL='http://api:8000',
-                   EXPORT_UID='10001', EXPORT_GID='10001',
-                   EXPORT_IMAGE='wavelog-adif-exporter:integration-test')
+                   EXPORT_UID='10001', EXPORT_GID='10001')
         mount_override = Path(directory) / 'bind-mount.json'
         mount_override.write_text(json.dumps({'services': {'exporter': {
             'volumes': [directory + ':/exports']}}}))

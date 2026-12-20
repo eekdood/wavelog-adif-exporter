@@ -1,7 +1,7 @@
 name: wavelog-adif-exporter
 services:
   exporter:
-    image: ${EXPORT_IMAGE:-ghcr.io/eekdood/wavelog-adif-exporter:latest}
+    image: ghcr.io/eekdood/wavelog-adif-exporter:latest
     restart: unless-stopped
     user: '${EXPORT_UID:-10001}:${EXPORT_GID:-10001}'
     environment:

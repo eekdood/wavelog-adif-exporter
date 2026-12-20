@@ -100,13 +100,13 @@ Images are published to **`ghcr.io/eekdood/wavelog-adif-exporter`** for **linux/
 - `sha-<full-commit-sha>` identifies a specific source commit.
 - Pushing a version tag such as `v1.2.3` publishes `1.2.3` and `1.2` image tags. A version tag does not move `latest`; prereleases receive their prerelease version tag.
 
-Set `EXPORT_IMAGE` in `.env` to choose a tag or pin a digest, e.g. `ghcr.io/eekdood/wavelog-adif-exporter@sha256:...`. Version-tag examples describe the naming convention, not a guarantee that a particular release exists.
+Edit `image:` in `compose.yaml` to choose a tag or pin a digest, e.g. `ghcr.io/eekdood/wavelog-adif-exporter@sha256:...`. Version-tag examples describe the naming convention, not a guarantee that a particular release exists.
 
 For a persistent deployment, update with `docker compose pull exporter` followed by `docker compose up -d`. For one-shot deployments, pull the image and the next job uses it; no persistent container is needed. Bind-mounted exports and configuration remain in place.
 
 GitHub initially creates GHCR packages with private visibility. After the first publication, the repository owner can open [the package settings](https://github.com/users/eekdood/packages/container/wavelog-adif-exporter/settings) and change visibility to **Public** for anonymous pulls. Until then, pulling requires a GitHub account with package access and a suitable `read:packages` token. See [GitHub's registry authentication and visibility documentation](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry).
 
-For local development, clone the source and run `docker build -t wavelog-adif-exporter:local .`, then set `EXPORT_IMAGE=wavelog-adif-exporter:local` in `.env` and use the normal deployment commands, skipping the image pull. Build instructions live in the Dockerfile and test overlay; the deployment Compose file always uses an image.
+For local development, clone the source and run `docker build -t wavelog-adif-exporter:local .`, then set `image: wavelog-adif-exporter:local` in `compose.yaml` and use the normal deployment commands, skipping the image pull. Build instructions live in the Dockerfile and test overlay; the deployment Compose file always uses an image.
 
 ## GridTracker2
 
@@ -129,13 +129,12 @@ Keep the share mounted before GridTracker2 starts. See [GridTracker2 logging set
 | `WAVELOG_URL` | required | Base URL, optionally ending in `/index.php` |
 | `WAVELOG_API_TOKEN` | empty | v2 bearer token, `qso:read` only |
 | `WAVELOG_STATION_IDS` | empty | All token-visible stations; otherwise e.g. `1,2` |
-| `EXPORT_IMAGE` | `ghcr.io/eekdood/wavelog-adif-exporter:latest` | Image tag or digest to deploy |
 | `EXPORT_UID` / `EXPORT_GID` | `10001` / `10001` | Container user/group; match directory permissions |
 | `EXPORT_FILENAME` | `wavelog.adi` | Simple filename ending `.adi` or `.adif` |
 | `EXPORT_SCHEDULE` | `*/15 * * * *` | Persistent mode only: five-field numeric UTC cron expression |
 | `EXPORT_MAX_AGE` | `3600` | Maximum successful-file age, in seconds |
 
-The container always writes to `/exports`; choose the host location through the bind mount in `compose.yaml`. `EXPORT_IMAGE`, `EXPORT_UID` and `EXPORT_GID` are Compose settings.
+The container always writes to `/exports`; choose the host location through the bind mount in `compose.yaml`. `EXPORT_UID` and `EXPORT_GID` are Compose settings.
 
 In persistent mode, the lightweight scheduler supports numeric lists, inclusive ranges, `*`, and `/steps`; Sunday is 0 or 7. Day-of-month/day-of-week follow cron OR semantics when both are restricted. Names, macros, seconds, `L`, `W` and `#` are unsupported. Persistent-mode startup always triggers a complete export, including after a restart. Jobs run serially; missed minutes while a job runs are not queued. All log timestamps and scheduling are UTC.
 
