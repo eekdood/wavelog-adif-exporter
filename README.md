@@ -12,12 +12,13 @@ Install Docker Engine/Desktop with Compose v2. Normal deployment needs only [com
 git clone https://github.com/eekdood/wavelog-adif-exporter.git
 cd wavelog-adif-exporter
 cp .env.example .env
-mkdir -p exports
 ```
 
 Edit `.env` to set `WAVELOG_URL` and `WAVELOG_API_TOKEN`. Use the Wavelog base URL, including any installation subpath and `/index.php` when needed, e.g. `https://log.example.org/index.php`. Do not include `/api/v2/qso`. Create an API **v2** bearer token with **only `qso:read`**, covering the station locations you intend to export.
 
-**On Linux**, set `EXPORT_UID` and `EXPORT_GID` in `.env` to the values printed by `id -u` and `id -g`, so the container can write to your user-owned `exports` directory. Alternatively provision the directory for the default UID/GID `10001:10001`. Docker Desktop on macOS/Windows normally handles bind-mount permissions; leave the defaults unless your setup requires otherwise.
+Docker creates the export directory automatically if it is missing. Docker Desktop on macOS/Windows normally handles bind-mount permissions; leave the default UID/GID settings unless your setup requires otherwise.
+
+**On Linux**, Docker-created directories may be root-owned. For a directory owned by your host user, run `mkdir -p exports` first and set `EXPORT_UID` and `EXPORT_GID` in `.env` to the values printed by `id -u` and `id -g`. Alternatively provision the directory for the default UID/GID `10001:10001`. Use your configured `EXPORT_HOST_DIR` in place of `exports` if different.
 
 Choose either operating mode below. The default is the persistent service:
 
@@ -27,7 +28,7 @@ docker compose up -d
 docker compose logs --tail=100 exporter
 ```
 
-Your file appears at `./exports/wavelog.adi`. To use another directory, create it and set `EXPORT_HOST_DIR` to its absolute path. Relative paths are resolved against the Compose project directory. Create the host directory before starting Compose so you can set its ownership; otherwise Docker may create it with unsuitable permissions. The directory and exports persist after `docker compose down`.
+Your file appears at `./exports/wavelog.adi`. To use another directory, set `EXPORT_HOST_DIR` to its absolute path. Relative paths are resolved against the Compose project directory. The directory and exports persist after `docker compose down`.
 
 The Compose file uses the published image with its default startup command, your environment settings, a non-root user, a bind mount and a restart policy. Temporary export files are created in the export directory so publication remains atomic.
 
@@ -134,7 +135,7 @@ Keep the share mounted before GridTracker2 starts. See [GridTracker2 logging set
 | `WAVELOG_API_TOKEN_FILE` | empty | Mounted token file; alternative to direct token |
 | `WAVELOG_STATION_IDS` | empty | All token-visible stations; otherwise e.g. `1,2` |
 | `EXPORT_IMAGE` | `ghcr.io/eekdood/wavelog-adif-exporter:latest` | Image tag or digest to deploy |
-| `EXPORT_HOST_DIR` | `./exports` | Existing host directory to bind mount |
+| `EXPORT_HOST_DIR` | `./exports` | Host directory to bind mount; created automatically if missing |
 | `EXPORT_UID` / `EXPORT_GID` | `10001` / `10001` | Container user/group; match directory permissions |
 | `EXPORT_FILENAME` | `wavelog.adi` | Simple filename ending `.adi` or `.adif` |
 | `EXPORT_SCHEDULE` | `*/15 * * * *` | Persistent mode only: five-field numeric UTC cron expression |
