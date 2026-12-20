@@ -2,7 +2,7 @@ name: wavelog-adif-exporter
 services:
   exporter:
     build: .
-    image: wavelog-adif-exporter:local
+    image: ${EXPORT_IMAGE:-ghcr.io/eekdood/wavelog-adif-exporter:latest}
     command: [daemon]
     restart: unless-stopped
     user: '${EXPORT_UID:-10001}:${EXPORT_GID:-10001}'

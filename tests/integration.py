@@ -15,7 +15,8 @@ def main():
         # Only this disposable test directory is shared across arbitrary host/container UIDs.
         os.chmod(directory, 0o777)
         env = dict(os.environ, WAVELOG_URL='http://api:8000', EXPORT_HOST_DIR=directory,
-                   EXPORT_UID='10001', EXPORT_GID='10001')
+                   EXPORT_UID='10001', EXPORT_GID='10001',
+                   EXPORT_IMAGE='wavelog-adif-exporter:integration-test')
         base = ['docker', 'compose', '--project-directory', str(root),
                 '-f', str(root / 'compose.yaml'), '-f', str(root / 'tests/compose.yaml'),
                 '-p', 'adif-test-' + uuid.uuid4().hex[:10]]
