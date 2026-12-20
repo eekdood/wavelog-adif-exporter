@@ -14,11 +14,15 @@ def main():
     with tempfile.TemporaryDirectory(prefix='adif-test-') as directory:
         # Only this disposable test directory is shared across arbitrary host/container UIDs.
         os.chmod(directory, 0o777)
-        env = dict(os.environ, WAVELOG_URL='http://api:8000', EXPORT_HOST_DIR=directory,
+        env = dict(os.environ, WAVELOG_URL='http://api:8000',
                    EXPORT_UID='10001', EXPORT_GID='10001',
                    EXPORT_IMAGE='wavelog-adif-exporter:integration-test')
+        mount_override = Path(directory) / 'bind-mount.json'
+        mount_override.write_text(json.dumps({'services': {'exporter': {
+            'volumes': [directory + ':/exports']}}}))
         base = ['docker', 'compose', '--project-directory', str(root),
                 '-f', str(root / 'compose.yaml'), '-f', str(root / 'tests/compose.yaml'),
+                '-f', str(mount_override),
                 '-p', 'adif-test-' + uuid.uuid4().hex[:10]]
 
         def run(*args, ok=True, oneshot=False):

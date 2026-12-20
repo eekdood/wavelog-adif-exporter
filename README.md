@@ -18,7 +18,7 @@ Edit `.env` to set `WAVELOG_URL` and `WAVELOG_API_TOKEN`. Use the Wavelog base U
 
 Docker creates the export directory automatically if it is missing. Docker Desktop on macOS/Windows normally handles bind-mount permissions; leave the default UID/GID settings unless your setup requires otherwise.
 
-**On Linux**, Docker-created directories may be root-owned. For a directory owned by your host user, run `mkdir -p exports` first and set `EXPORT_UID` and `EXPORT_GID` in `.env` to the values printed by `id -u` and `id -g`. Alternatively provision the directory for the default UID/GID `10001:10001`. Use your configured `EXPORT_HOST_DIR` in place of `exports` if different.
+**On Linux**, Docker-created directories may be root-owned. For a directory owned by your host user, run `mkdir -p exports` first and set `EXPORT_UID` and `EXPORT_GID` in `.env` to the values printed by `id -u` and `id -g`. Alternatively provision the directory for the default UID/GID `10001:10001`. If you change the bind mount, use your chosen host directory in place of `exports`.
 
 Choose either operating mode below. The default is the persistent service:
 
@@ -28,7 +28,7 @@ docker compose up -d
 docker compose logs --tail=100 exporter
 ```
 
-Your file appears at `./exports/wavelog.adi`. To use another directory, set `EXPORT_HOST_DIR` to its absolute path. Relative paths are resolved against the Compose project directory. The directory and exports persist after `docker compose down`.
+Your file appears at `./exports/wavelog.adi`. To use another directory, edit the host side of the bind mount in `compose.yaml`, for example `/path/to/my/logs:/exports`. Keep the container side as `/exports`. Relative paths are resolved against the Compose project directory. The directory and exports persist after `docker compose down`.
 
 The Compose file uses the published image with its default startup command, your environment settings, a non-root user, a bind mount and a restart policy. Temporary export files are created in the export directory so publication remains atomic.
 
@@ -135,13 +135,12 @@ Keep the share mounted before GridTracker2 starts. See [GridTracker2 logging set
 | `WAVELOG_API_TOKEN_FILE` | empty | Mounted token file; alternative to direct token |
 | `WAVELOG_STATION_IDS` | empty | All token-visible stations; otherwise e.g. `1,2` |
 | `EXPORT_IMAGE` | `ghcr.io/eekdood/wavelog-adif-exporter:latest` | Image tag or digest to deploy |
-| `EXPORT_HOST_DIR` | `./exports` | Host directory to bind mount; created automatically if missing |
 | `EXPORT_UID` / `EXPORT_GID` | `10001` / `10001` | Container user/group; match directory permissions |
 | `EXPORT_FILENAME` | `wavelog.adi` | Simple filename ending `.adi` or `.adif` |
 | `EXPORT_SCHEDULE` | `*/15 * * * *` | Persistent mode only: five-field numeric UTC cron expression |
 | `EXPORT_MAX_AGE` | `3600` | Maximum successful-file age, in seconds |
 
-The Python CLI additionally accepts `EXPORT_DIR` (default `/exports`), useful outside Docker. `EXPORT_IMAGE`, `EXPORT_HOST_DIR`, `EXPORT_UID` and `EXPORT_GID` are Compose settings.
+The container always writes to `/exports`; choose the host location through the bind mount in `compose.yaml`. `EXPORT_IMAGE`, `EXPORT_UID` and `EXPORT_GID` are Compose settings.
 
 In persistent mode, the lightweight scheduler supports numeric lists, inclusive ranges, `*`, and `/steps`; Sunday is 0 or 7. Day-of-month/day-of-week follow cron OR semantics when both are restricted. Names, macros, seconds, `L`, `W` and `#` are unsupported. Persistent-mode startup always triggers a complete export, including after a restart. Jobs run serially; missed minutes while a job runs are not queued. All log timestamps and scheduling are UTC.
 

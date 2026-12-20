@@ -1,4 +1,4 @@
-# Overlay on the production Compose file; the exporter uses its real bind mount.
+# Overlay on production Compose; the test runner supplies a temporary bind mount.
 services:
   api:
     build:

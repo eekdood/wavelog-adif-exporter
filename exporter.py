@@ -33,8 +33,8 @@ def secret(name):
 
 
 class Config:
-    def __init__(self):
-        self.directory = Path(os.getenv('EXPORT_DIR', '/exports'))
+    def __init__(self, directory='/exports'):
+        self.directory = Path(directory)
         self.filename = os.getenv('EXPORT_FILENAME', 'wavelog.adi')
         if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]*\.(adi|adif)', self.filename):
             raise ExportError('EXPORT_FILENAME must be a simple .adi or .adif filename')

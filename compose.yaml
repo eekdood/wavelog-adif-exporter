@@ -13,4 +13,4 @@ services:
       EXPORT_SCHEDULE: ${EXPORT_SCHEDULE:-*/15 * * * *}
       EXPORT_MAX_AGE: ${EXPORT_MAX_AGE:-3600}
     volumes:
-      - '${EXPORT_HOST_DIR:-./exports}:/exports'
+      - ./exports:/exports

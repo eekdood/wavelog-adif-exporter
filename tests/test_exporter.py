@@ -25,13 +25,13 @@ class ExportTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
-        self.env = patch.dict(os.environ, {'EXPORT_DIR': self.tmp.name, 'WAVELOG_URL': 'https://example.org/index.php',
+        self.env = patch.dict(os.environ, {'WAVELOG_URL': 'https://example.org/index.php',
                                          'WAVELOG_API_TOKEN': 'never-log-me', 'WAVELOG_API_TOKEN_FILE': '',
                                          'EXPORT_FILENAME': 'wavelog.adi', 'EXPORT_MAX_AGE': '3600',
                                          'WAVELOG_STATION_IDS': ''})
         self.env.start()
         self.addCleanup(self.env.stop)
-        self.config = e.Config()
+        self.config = e.Config(self.tmp.name)
 
     def run_pages(self, *pages):
         with patch.object(e, 'fetch', side_effect=pages) as fetch:
