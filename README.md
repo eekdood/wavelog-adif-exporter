@@ -60,18 +60,14 @@ docker compose -f compose.yaml -f compose.once.yaml run --rm --no-deps -T export
 
 `compose.once.yaml` sets the command to `once`, disables automatic restarts, and disables the in-container health check. The container exits **0 on success or 1 on failure**, including lock contention. Failed exports preserve the previous file. `EXPORT_SCHEDULE` is ignored in this mode: your external scheduler controls when it runs. The `-T` flag avoids allocating a terminal for unattended jobs. Image pulls or local builds belong in installation/update steps, not the timer.
 
-For an occasional export, `docker compose run --rm --no-deps -T exporter once` is also supported. Use the override for a declared one-shot deployment. With file secrets, include all three files in this order:
-
-```sh
-docker compose -f compose.yaml -f compose.secrets.yaml -f compose.once.yaml run --rm --no-deps -T exporter
-```
+For an occasional export, `docker compose run --rm --no-deps -T exporter once` is also supported. Use the override for a declared one-shot deployment.
 
 #### Linux systemd timer
 
 The supplied [service](examples/systemd/wavelog-adif-export.service) and [timer](examples/systemd/wavelog-adif-export.timer) run a one-shot export about one minute after boot, then 15 minutes after each completed run. systemd will not start another copy of the same active service.
 
 1. Complete configuration, directory permissions and the image pull above; stop the persistent container.
-2. Edit the service example: replace `User=youruser` and `/opt/wavelog-adif-exporter` with the Docker-authorized host user and absolute installation directory. Adjust `/usr/bin/docker` if needed. If using secrets, add `-f compose.secrets.yaml` before `-f compose.once.yaml` in `ExecStart`.
+2. Edit the service example: replace `User=youruser` and `/opt/wavelog-adif-exporter` with the Docker-authorized host user and absolute installation directory. Adjust `/usr/bin/docker` if needed.
 3. Install and enable the units:
 
 ```sh
@@ -94,7 +90,7 @@ Alternatively, add this to the Docker-authorized host user's crontab, replacing 
 */15 * * * * cd /absolute/path/to/wavelog-adif-exporter && /usr/bin/docker compose -f compose.yaml -f compose.once.yaml run --rm --no-deps -T exporter >> /absolute/path/to/wavelog-adif-exporter/export.log 2>&1
 ```
 
-Include the secrets override as shown above when needed. Configure log rotation for `export.log`. Host cron uses the host's scheduling timezone; exporter log timestamps remain UTC. If jobs overlap, the file lock causes the later run to fail immediately. Remove the cron entry before returning to the persistent service. On Docker Desktop the Docker daemon must be running and the computer awake at the scheduled time.
+Configure log rotation for `export.log`. Host cron uses the host's scheduling timezone; exporter log timestamps remain UTC. If jobs overlap, the file lock causes the later run to fail immediately. Remove the cron entry before returning to the persistent service. On Docker Desktop the Docker daemon must be running and the computer awake at the scheduled time.
 
 ## Container images and updates
 
@@ -132,7 +128,6 @@ Keep the share mounted before GridTracker2 starts. See [GridTracker2 logging set
 | --- | --- | --- |
 | `WAVELOG_URL` | required | Base URL, optionally ending in `/index.php` |
 | `WAVELOG_API_TOKEN` | empty | v2 bearer token, `qso:read` only |
-| `WAVELOG_API_TOKEN_FILE` | empty | Mounted token file; alternative to direct token |
 | `WAVELOG_STATION_IDS` | empty | All token-visible stations; otherwise e.g. `1,2` |
 | `EXPORT_IMAGE` | `ghcr.io/eekdood/wavelog-adif-exporter:latest` | Image tag or digest to deploy |
 | `EXPORT_UID` / `EXPORT_GID` | `10001` / `10001` | Container user/group; match directory permissions |
@@ -144,19 +139,7 @@ The container always writes to `/exports`; choose the host location through the 
 
 In persistent mode, the lightweight scheduler supports numeric lists, inclusive ranges, `*`, and `/steps`; Sunday is 0 or 7. Day-of-month/day-of-week follow cron OR semantics when both are restricted. Names, macros, seconds, `L`, `W` and `#` are unsupported. Persistent-mode startup always triggers a complete export, including after a restart. Jobs run serially; missed minutes while a job runs are not queued. All log timestamps and scheduling are UTC.
 
-### Docker secrets
-
-Prefer a file secret over a token in `.env`. If installing without a source checkout, download [compose.secrets.yaml](compose.secrets.yaml) alongside `compose.yaml`:
-
-```sh
-mkdir -m 700 secrets
-# Write the token to secrets/wavelog_api_token using your editor.
-chmod 600 secrets/wavelog_api_token
-docker compose -f compose.yaml -f compose.secrets.yaml pull exporter
-docker compose -f compose.yaml -f compose.secrets.yaml up -d
-```
-
-Leave `WAVELOG_API_TOKEN` blank. The override mounts `/run/secrets/wavelog_api_token` and selects `WAVELOG_API_TOKEN_FILE`. Compose file secrets are host files mounted read-only, not encrypted secret storage. Ensure the configured container UID can read the token: local Compose may preserve source ownership/permissions. Using your host user's UID on Linux permits a user-owned mode-0600 token. For other ownership layouts use an appropriate ACL. For custom secret mounts select `WAVELOG_API_TOKEN_FILE` yourself. Supplying both a nonempty direct token and file setting is an error. Tokens and API response bodies are never logged.
+Set `WAVELOG_API_TOKEN` in `.env` to your Wavelog v2 token. The `.env` file is excluded from Git and container builds. Tokens and API response bodies are never logged.
 
 ## Manual exports, health and troubleshooting
 
@@ -177,7 +160,7 @@ This checks the existing file without accessing Wavelog or exporting anything. S
 
 Health exits nonzero when the published file is missing, empty, stale or implausibly future-dated. In persistent mode, Docker checks freshness every minute after a two-minute startup grace period. Set `EXPORT_MAX_AGE` longer than the schedule interval plus normal export duration and outage tolerance. Docker marks unhealthy containers but does not automatically restart them based on health alone; connect monitoring to that status.
 
-On failure inspect logs for HTTP status, pagination/ADIF validation failures or filesystem errors. 401/403 usually means token, scope or station access; 404/redirects usually mean URL routing. Set the canonical base URL instead of relying on redirects. Connection errors may indicate DNS, certificates or an unreachable server. Verify file-secret access and host-directory permissions. The last successful file remains available during failures, with its original modification time. Sharing services need their own monitoring if you add them.
+On failure inspect logs for HTTP status, pagination/ADIF validation failures or filesystem errors. 401/403 usually means token, scope or station access; 404/redirects usually mean URL routing. Set the canonical base URL instead of relying on redirects. Connection errors may indicate DNS, certificates or an unreachable server. Verify the token in `.env` and host-directory permissions. The last successful file remains available during failures, with its original modification time. Sharing services need their own monitoring if you add them.
 
 ## Optional sharing examples
 
@@ -252,7 +235,7 @@ docker buildx build --platform linux/amd64,linux/arm64 -t YOUR_REGISTRY/wavelog-
 
 The Dockerfile uses a multi-architecture upstream base. GitHub Actions runs mocked API tests and the bind-mount integration test before building amd64 and arm64 images. Pushes to `main` and `v*` tags publish to GHCR using the workflow's built-in `GITHUB_TOKEN`; no registry password secret is needed. Pull requests build and test without publishing. Manual workflow runs publish only for `main` or version tags. See [GitHub's container publishing guide](https://docs.github.com/en/actions/tutorials/publish-packages/publish-docker-images). Pin the base image digest in your deployment policy if reproducible upstream dependencies are required.
 
-Tests cover API auth/request parameters, pagination, single headers, empty logs, historical updates, malformed responses, atomic failure preservation, secret loading, locking, UTC scheduling, freshness, host-visible files, container restarts, one-shot exits and failures, and one-shot freshness checks. No test needs a real Wavelog instance or database.
+Tests cover API auth/request parameters, pagination, single headers, empty logs, historical updates, malformed responses, atomic failure preservation, token validation, locking, UTC scheduling, freshness, host-visible files, container restarts, one-shot exits and failures, and one-shot freshness checks. No test needs a real Wavelog instance or database.
 
 ## License
 

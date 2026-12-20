@@ -10,7 +10,6 @@ services:
     environment:
       WAVELOG_URL: http://api:8000
       WAVELOG_API_TOKEN: integration-token
-      WAVELOG_API_TOKEN_FILE: ''
       WAVELOG_STATION_IDS: ''
       EXPORT_FILENAME: wavelog.adi
       EXPORT_SCHEDULE: '* * * * *'

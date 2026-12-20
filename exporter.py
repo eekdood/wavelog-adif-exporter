@@ -22,16 +22,6 @@ class ExportError(Exception):
     pass
 
 
-def secret(name):
-    value, filename = os.getenv(name, ''), os.getenv(name + '_FILE', '')
-    if value and filename:
-        raise ExportError(f'Use only {name} or {name}_FILE')
-    value = Path(filename).read_text().strip() if filename else value.strip()
-    if not value or '\n' in value or '\r' in value:
-        raise ExportError(f'{name} is missing or invalid')
-    return value
-
-
 class Config:
     def __init__(self, directory='/exports'):
         self.directory = Path(directory)
@@ -51,7 +41,10 @@ class Config:
         stations = os.getenv('WAVELOG_STATION_IDS', '').strip()
         if stations and not re.fullmatch(r'[1-9][0-9]*(,[1-9][0-9]*)*', stations):
             raise ExportError('WAVELOG_STATION_IDS must be comma-separated positive integers')
-        return url + '/api/v2/qso', secret('WAVELOG_API_TOKEN'), stations
+        token = os.getenv('WAVELOG_API_TOKEN', '').strip()
+        if not token or '\n' in token or '\r' in token:
+            raise ExportError('WAVELOG_API_TOKEN is missing or invalid')
+        return url + '/api/v2/qso', token, stations
 
 
 class NoRedirect(request.HTTPRedirectHandler):

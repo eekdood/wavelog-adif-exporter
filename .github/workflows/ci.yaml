@@ -25,7 +25,6 @@ jobs:
         run: |
           docker compose config --quiet
           docker compose -f compose.yaml -f compose.once.yaml config --quiet
-          docker compose -f compose.yaml -f compose.secrets.yaml -f compose.once.yaml config --quiet
       - run: python tests/integration.py
   build:
     needs: test

@@ -26,7 +26,7 @@ class ExportTests(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.env = patch.dict(os.environ, {'WAVELOG_URL': 'https://example.org/index.php',
-                                         'WAVELOG_API_TOKEN': 'never-log-me', 'WAVELOG_API_TOKEN_FILE': '',
+                                         'WAVELOG_API_TOKEN': 'never-log-me',
                                          'EXPORT_FILENAME': 'wavelog.adi', 'EXPORT_MAX_AGE': '3600',
                                          'WAVELOG_STATION_IDS': ''})
         self.env.start()
@@ -112,14 +112,16 @@ class ExportTests(unittest.TestCase):
         os.utime(self.config.path, None)
         e.health(self.config)
 
-    def test_secrets_and_filename_validation(self):
-        path = Path(self.tmp.name) / 'token'
-        path.write_text('from-file\n')
-        with patch.dict(os.environ, WAVELOG_API_TOKEN='', WAVELOG_API_TOKEN_FILE=str(path)):
-            self.assertEqual(self.config.api()[1], 'from-file')
-        with patch.dict(os.environ, WAVELOG_API_TOKEN_FILE=str(path)):
-            with self.assertRaises(e.ExportError):
-                self.config.api()
+    def test_token_validation(self):
+        with patch.dict(os.environ, WAVELOG_API_TOKEN='  direct-token  '):
+            self.assertEqual(self.config.api()[1], 'direct-token')
+        for token in ('', '   ', 'bad\ntoken', 'bad\rtoken'):
+            with self.subTest(token=token), patch.dict(os.environ, WAVELOG_API_TOKEN=token):
+                with self.assertRaises(e.ExportError) as caught:
+                    self.config.api()
+                self.assertEqual(str(caught.exception), 'WAVELOG_API_TOKEN is missing or invalid')
+
+    def test_filename_validation(self):
         for name in ('../bad.adi', '.hidden.adi', 'x.txt', 'a/b.adi'):
             with patch.dict(os.environ, EXPORT_FILENAME=name), self.assertRaises(e.ExportError):
                 e.Config()
