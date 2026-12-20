@@ -1,7 +1,6 @@
 name: wavelog-adif-exporter
 services:
   exporter:
-    build: .
     image: ${EXPORT_IMAGE:-ghcr.io/eekdood/wavelog-adif-exporter:latest}
     command: [daemon]
     restart: unless-stopped
@@ -21,8 +20,6 @@ services:
         bind:
           create_host_path: false
     read_only: true
-    tmpfs:
-      - /tmp
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
     stop_grace_period: 70s

@@ -5,6 +5,8 @@ services:
       context: .
       dockerfile: tests/Dockerfile.mock
   exporter:
+    build:
+      context: .
     environment:
       WAVELOG_URL: http://api:8000
       WAVELOG_API_TOKEN: integration-token

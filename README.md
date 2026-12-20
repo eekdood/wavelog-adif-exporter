@@ -6,7 +6,7 @@ Python uses only its standard library. Wavelog remains the single source of trut
 
 ## Quick start
 
-Install Docker Engine/Desktop with Compose v2, then clone the repository:
+Install Docker Engine/Desktop with Compose v2. Normal deployment needs only [compose.yaml](compose.yaml), a configured [.env](.env.example), and your export directory; no Dockerfile or source code is required. Download the files directly, or clone the repository for convenience:
 
 ```sh
 git clone https://github.com/eekdood/wavelog-adif-exporter.git
@@ -23,15 +23,17 @@ Choose either operating mode below. The default is the persistent service:
 
 ```sh
 docker compose pull exporter
-docker compose up -d --no-build
+docker compose up -d
 docker compose logs --tail=100 exporter
 ```
 
 Your file appears at `./exports/wavelog.adi`. To use another directory, create it and set `EXPORT_HOST_DIR` to its absolute path. Relative paths are resolved against the Compose project directory. Compose deliberately refuses to create a missing directory, avoiding unexpected root-owned paths. The directory and exports persist after `docker compose down`.
 
-There are no listening ports or bundled HTTP/SMB services. The exporter runs as a non-root user with a read-only container filesystem; only the export directory and temporary storage are writable.
+There are no listening ports or bundled HTTP/SMB services. The exporter runs as a non-root user with a read-only container filesystem; only the bind-mounted export directory is writable. Temporary export files are created in that directory so publication remains atomic; no tmpfs mount is needed.
 
 ## Operating modes
+
+When installing without a source checkout, download [compose.once.yaml](compose.once.yaml) alongside `compose.yaml` if using one-shot mode.
 
 Both modes use the same configuration, bind-mounted directory, complete-export logic and file lock. Use one scheduler at a time; stop the persistent service before switching to an external timer.
 
@@ -39,7 +41,7 @@ Both modes use the same configuration, bind-mounted directory, complete-export l
 
 ```sh
 docker compose pull exporter
-docker compose up -d --no-build
+docker compose up -d
 ```
 
 The container stays running, exports immediately on startup, and repeats according to `EXPORT_SCHEDULE` (default: every 15 minutes, UTC). Docker restarts the service unless stopped. Its Docker health check detects missing or stale exports. This is convenient for Docker Desktop and deployments managed entirely through Compose.
@@ -103,11 +105,11 @@ Images are published to **`ghcr.io/eekdood/wavelog-adif-exporter`** for **linux/
 
 Set `EXPORT_IMAGE` in `.env` to choose a tag or pin a digest, e.g. `ghcr.io/eekdood/wavelog-adif-exporter@sha256:...`. Version-tag examples describe the naming convention, not a guarantee that a particular release exists.
 
-For a persistent deployment, update with `docker compose pull exporter` followed by `docker compose up -d --no-build`. For one-shot deployments, pull the image and the next job uses it; no persistent container is needed. Bind-mounted exports and configuration remain in place.
+For a persistent deployment, update with `docker compose pull exporter` followed by `docker compose up -d`. For one-shot deployments, pull the image and the next job uses it; no persistent container is needed. Bind-mounted exports and configuration remain in place.
 
 GitHub initially creates GHCR packages with private visibility. After the first publication, the repository owner can open [the package settings](https://github.com/users/eekdood/packages/container/wavelog-adif-exporter/settings) and change visibility to **Public** for anonymous pulls. Until then, pulling requires a GitHub account with package access and a suitable `read:packages` token. See [GitHub's registry authentication and visibility documentation](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry).
 
-To build locally instead, run `docker compose build exporter`, then use the same deployment commands with `--no-build`; skip the image pull. Choose a local tag such as `EXPORT_IMAGE=wavelog-adif-exporter:local` to keep locally built images separate from published ones.
+For local development, clone the source and run `docker build -t wavelog-adif-exporter:local .`, then set `EXPORT_IMAGE=wavelog-adif-exporter:local` in `.env` and use the normal deployment commands, skipping the image pull. Build instructions live in the Dockerfile and test overlay; the deployment Compose file always uses an image.
 
 ## GridTracker2
 
@@ -144,14 +146,14 @@ In persistent mode, the lightweight scheduler supports numeric lists, inclusive 
 
 ### Docker secrets
 
-Prefer a file secret over a token in `.env`:
+Prefer a file secret over a token in `.env`. If installing without a source checkout, download [compose.secrets.yaml](compose.secrets.yaml) alongside `compose.yaml`:
 
 ```sh
 mkdir -m 700 secrets
 # Write the token to secrets/wavelog_api_token using your editor.
 chmod 600 secrets/wavelog_api_token
 docker compose -f compose.yaml -f compose.secrets.yaml pull exporter
-docker compose -f compose.yaml -f compose.secrets.yaml up -d --no-build
+docker compose -f compose.yaml -f compose.secrets.yaml up -d
 ```
 
 Leave `WAVELOG_API_TOKEN` blank. The override mounts `/run/secrets/wavelog_api_token` and selects `WAVELOG_API_TOKEN_FILE`. Compose file secrets are host files mounted read-only, not encrypted secret storage. Ensure the configured container UID can read the token: local Compose may preserve source ownership/permissions. Using your host user's UID on Linux permits a user-owned mode-0600 token. For other ownership layouts use an appropriate ACL. For custom secret mounts select `WAVELOG_API_TOKEN_FILE` yourself. Supplying both a nonempty direct token and file setting is an error. Tokens and API response bodies are never logged.
@@ -242,6 +244,8 @@ Wavelog's paginated API does not promise a database snapshot. A changing total a
 python3 -m unittest discover -s tests -v
 # Uses a fake API and temporary host directory; cleans up its isolated test stack.
 python3 tests/integration.py
+# Optional local development image; production Compose never builds.
+docker build -t wavelog-adif-exporter:local .
 # Requires native builders or QEMU for cross-platform RUN steps.
 docker buildx build --platform linux/amd64,linux/arm64 -t YOUR_REGISTRY/wavelog-adif-exporter:latest --push .
 ```

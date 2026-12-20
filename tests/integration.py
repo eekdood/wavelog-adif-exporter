@@ -33,6 +33,11 @@ def main():
             return run('exec', '-T', 'exporter', *args, ok=ok)
 
         try:
+            production = subprocess.run(
+                ['docker', 'compose', '--project-directory', str(root), '-f', str(root / 'compose.yaml'),
+                 'config', '--format', 'json'], env=env, text=True, capture_output=True, check=True)
+            service = json.loads(production.stdout)['services']['exporter']
+            assert 'build' not in service and 'tmpfs' not in service
             print('Building and starting isolated bind-mount test stack', flush=True)
             run('up', '-d', '--build')
             for _ in range(90):
