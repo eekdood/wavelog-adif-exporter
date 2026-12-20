@@ -1,0 +1,6 @@
+.git
+.github
+.env*
+secrets
+__pycache__
+exports

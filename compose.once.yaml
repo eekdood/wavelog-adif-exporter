@@ -1,0 +1,7 @@
+# Use with compose.yaml for on-demand runs or an external scheduler.
+services:
+  exporter:
+    command: [once]
+    restart: 'no'
+    healthcheck:
+      disable: true

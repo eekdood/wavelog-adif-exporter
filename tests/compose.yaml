@@ -1,0 +1,16 @@
+# Overlay on the production Compose file; the exporter uses its real bind mount.
+services:
+  api:
+    build:
+      context: .
+      dockerfile: tests/Dockerfile.mock
+  exporter:
+    environment:
+      WAVELOG_URL: http://api:8000
+      WAVELOG_API_TOKEN: integration-token
+      WAVELOG_API_TOKEN_FILE: ''
+      WAVELOG_STATION_IDS: ''
+      EXPORT_FILENAME: wavelog.adi
+      EXPORT_SCHEDULE: '* * * * *'
+      EXPORT_MAX_AGE: '3600'
+    depends_on: [api]

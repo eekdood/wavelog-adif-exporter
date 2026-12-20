@@ -1,0 +1,4 @@
+FROM python:3.13-slim-bookworm
+COPY tests/mock_api.py /app/mock_api.py
+USER 10001:10001
+CMD ["python", "/app/mock_api.py"]

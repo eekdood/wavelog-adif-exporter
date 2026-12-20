@@ -1,0 +1,11 @@
+[Unit]
+Description=Periodically export Wavelog QSOs to ADIF
+
+[Timer]
+OnBootSec=1min
+OnUnitInactiveSec=15min
+AccuracySec=1s
+Unit=wavelog-adif-export.service
+
+[Install]
+WantedBy=timers.target
