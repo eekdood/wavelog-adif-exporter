@@ -2,7 +2,6 @@ name: wavelog-adif-exporter
 services:
   exporter:
     image: ${EXPORT_IMAGE:-ghcr.io/eekdood/wavelog-adif-exporter:latest}
-    command: [daemon]
     restart: unless-stopped
     user: '${EXPORT_UID:-10001}:${EXPORT_GID:-10001}'
     environment:
@@ -14,12 +13,4 @@ services:
       EXPORT_SCHEDULE: ${EXPORT_SCHEDULE:-*/15 * * * *}
       EXPORT_MAX_AGE: ${EXPORT_MAX_AGE:-3600}
     volumes:
-      - type: bind
-        source: ${EXPORT_HOST_DIR:-./exports}
-        target: /exports
-        bind:
-          create_host_path: false
-    read_only: true
-    cap_drop: [ALL]
-    security_opt: [no-new-privileges:true]
-    stop_grace_period: 70s
+      - '${EXPORT_HOST_DIR:-./exports}:/exports'

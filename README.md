@@ -27,9 +27,9 @@ docker compose up -d
 docker compose logs --tail=100 exporter
 ```
 
-Your file appears at `./exports/wavelog.adi`. To use another directory, create it and set `EXPORT_HOST_DIR` to its absolute path. Relative paths are resolved against the Compose project directory. Compose deliberately refuses to create a missing directory, avoiding unexpected root-owned paths. The directory and exports persist after `docker compose down`.
+Your file appears at `./exports/wavelog.adi`. To use another directory, create it and set `EXPORT_HOST_DIR` to its absolute path. Relative paths are resolved against the Compose project directory. Create the host directory before starting Compose so you can set its ownership; otherwise Docker may create it with unsuitable permissions. The directory and exports persist after `docker compose down`.
 
-There are no listening ports or bundled HTTP/SMB services. The exporter runs as a non-root user with a read-only container filesystem; only the bind-mounted export directory is writable. Temporary export files are created in that directory so publication remains atomic; no tmpfs mount is needed.
+The Compose file uses the published image with its default startup command, your environment settings, a non-root user, a bind mount and a restart policy. Temporary export files are created in the export directory so publication remains atomic.
 
 ## Operating modes
 
@@ -44,7 +44,7 @@ docker compose pull exporter
 docker compose up -d
 ```
 
-The container stays running, exports immediately on startup, and repeats according to `EXPORT_SCHEDULE` (default: every 15 minutes, UTC). Docker restarts the service unless stopped. Its Docker health check detects missing or stale exports. This is convenient for Docker Desktop and deployments managed entirely through Compose.
+The image defaults to `daemon`, so no Compose command override is needed. The container stays running, exports immediately on startup, and repeats according to `EXPORT_SCHEDULE` (default: every 15 minutes, UTC). Docker restarts the service unless stopped. Its Docker health check detects missing or stale exports. This is convenient for Docker Desktop and deployments managed entirely through Compose.
 
 ### One-shot container
 
