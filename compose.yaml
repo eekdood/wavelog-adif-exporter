@@ -1,6 +1,7 @@
 name: wavelog-adif-exporter
 services:
   exporter:
+    container_name: wavelog-adif-exporter
     image: ghcr.io/eekdood/wavelog-adif-exporter:latest
     restart: unless-stopped
     user: '${EXPORT_UID:-10001}:${EXPORT_GID:-10001}'

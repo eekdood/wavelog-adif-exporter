@@ -5,6 +5,7 @@ services:
       context: .
       dockerfile: tests/Dockerfile.mock
   exporter:
+    container_name: ${COMPOSE_PROJECT_NAME}-exporter
     image: wavelog-adif-exporter:integration-test
     build:
       context: .
